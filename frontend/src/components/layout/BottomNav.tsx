@@ -1,0 +1,31 @@
+import { NavLink } from 'react-router-dom'
+
+const itens = [
+  { path: '/', label: 'Home', icon: '🏠' },
+  { path: '/ordens', label: 'OS', icon: '📋' },
+  { path: '/clientes', label: 'Clientes', icon: '👥' },
+  { path: '/estoque', label: 'Estoque', icon: '📦' },
+  { path: '/financeiro', label: 'Mais', icon: '⋯' },
+]
+
+export default function BottomNav() {
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 border-t bg-background flex md:hidden z-40">
+      {itens.map((item) => (
+        <NavLink
+          key={item.path}
+          to={item.path}
+          end={item.path === '/'}
+          className={({ isActive }) =>
+            `flex-1 flex flex-col items-center py-2 text-xs ${
+              isActive ? 'text-primary' : 'text-muted-foreground'
+            }`
+          }
+        >
+          <span aria-hidden="true" className="text-lg">{item.icon}</span>
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
