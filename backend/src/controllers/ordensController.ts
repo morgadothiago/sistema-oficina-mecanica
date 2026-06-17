@@ -47,29 +47,78 @@ export async function getOrdem(req: Request, res: Response) {
 }
 
 export async function criarOrdem(req: Request, res: Response) {
+  const itemSchema = z.object({
+    tipo: z.enum(['servico', 'peca']),
+    descricao: z.string().min(1),
+    quantidade: z.number().positive(),
+    precoUnitario: z.number().positive(),
+    pecaId: z.string().uuid().optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
+  })
   const criarSchema = z.object({
     veiculoId: z.string().uuid(),
     descricaoProblema: z.string().min(5),
     observacoes: z.string().optional(),
-    kmEntrada: z.number().int().optional(),
+    kmEntrada: z.coerce.number().int().optional(),
     prazoEstimado: z.string().optional(),
+    itens: z.array(itemSchema).optional(),
   })
   const parse = criarSchema.safeParse(req.body)
   if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
+
   const data: Record<string, unknown> = { ...parse.data }
   if (data.prazoEstimado) data.prazoEstimado = new Date(data.prazoEstimado as string)
-  const os = await prisma.ordemServico.create({
-    data: data as Parameters<typeof prisma.ordemServico.create>[0]['data'],
-    include: { veiculo: { include: { cliente: true } }, itens: true, pagamento: true },
-  })
-  return res.status(201).json({ ...os, numeroFormatado: formatarNumero(os.numero), valorTotal: 0 })
+  delete data.itens
+
+  const itens = parse.data.itens ?? []
+
+  for (const item of itens) {
+    if (item.tipo === 'peca' && item.pecaId) {
+      const peca = await prisma.peca.findUnique({ where: { id: item.pecaId } })
+      if (!peca) return res.status(404).json({ error: `Peça não encontrada: ${item.pecaId}` })
+      if (peca.quantidadeEstoque < item.quantidade) {
+        return res.status(400).json({ error: `Estoque insuficiente para: ${peca.nome} (disponível: ${peca.quantidadeEstoque})` })
+      }
+    }
+  }
+
+  if (itens.some(i => i.tipo === 'peca' && !i.pecaId)) {
+    return res.status(400).json({ error: 'Item do tipo peça deve ter uma peça selecionada' })
+  }
+
+  const os = await prisma.$transaction(async (tx) => {
+    const ordem = await tx.ordemServico.create({
+      data: data as Parameters<typeof prisma.ordemServico.create>[0]['data'],
+    })
+
+    if (itens.length > 0) {
+      await tx.itemOS.createMany({
+        data: itens.map(i => ({ ordemId: ordem.id, ...i })),
+      })
+    }
+
+    for (const item of itens) {
+      if (item.tipo === 'peca' && item.pecaId) {
+        await tx.peca.update({
+          where: { id: item.pecaId },
+          data: { quantidadeEstoque: { decrement: item.quantidade } },
+        })
+      }
+    }
+
+    return tx.ordemServico.findUnique({
+      where: { id: ordem.id },
+      include: { veiculo: { include: { cliente: true } }, itens: true, pagamento: true },
+    })
+  }, { maxWait: 10000, timeout: 15000 })
+
+  return res.status(201).json({ ...os, numeroFormatado: formatarNumero(os!.numero), valorTotal: calcularTotal(os!.itens) })
 }
 
 export async function atualizarOrdem(req: Request, res: Response) {
   const atualizarSchema = z.object({
     descricaoProblema: z.string().min(5).optional(),
     observacoes: z.string().optional(),
-    kmEntrada: z.number().int().optional(),
+    kmEntrada: z.coerce.number().int().optional(),
     prazoEstimado: z.string().optional(),
   })
   const parse = atualizarSchema.safeParse(req.body)

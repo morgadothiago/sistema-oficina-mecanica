@@ -7,6 +7,8 @@ import veiculosRouter from './routes/veiculos'
 import ordensRouter from './routes/ordens'
 import pecasRouter from './routes/pecas'
 import financeiroRouter from './routes/financeiro'
+import authRouter from './routes/auth'
+import caixaRouter from './routes/caixa'
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -21,6 +23,8 @@ app.use('/api/veiculos', veiculosRouter)
 app.use('/api/ordens', ordensRouter)
 app.use('/api/pecas', pecasRouter)
 app.use('/api/financeiro', financeiroRouter)
+app.use('/api/auth', authRouter)
+app.use('/api/caixa', caixaRouter)
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err)

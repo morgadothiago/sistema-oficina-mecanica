@@ -1,10 +1,12 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { Request, Response, NextFunction } from 'express'
+import { prisma } from '../lib/prisma'
 
 declare global {
   namespace Express {
     interface Request {
       usuarioId?: string
+      papel?: string
     }
   }
 }
@@ -22,6 +24,10 @@ export async function autenticar(req: Request, res: Response, next: NextFunction
   try {
     const { payload } = await jwtVerify(token, JWKS)
     req.usuarioId = payload.sub as string
+
+    const perfil = await prisma.perfil.findUnique({ where: { id: req.usuarioId } })
+    req.papel = perfil?.papel ?? 'atendente'
+
     next()
   } catch {
     return res.status(401).json({ error: 'Token inválido ou expirado' })

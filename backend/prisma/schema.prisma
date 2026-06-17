@@ -111,3 +111,31 @@ model Pagamento {
 
   @@map("pagamentos")
 }
+
+model Caixa {
+  id             String              @id @default(uuid())
+  status         String              @default("aberto")
+  saldoInicial   Float               @default(0)
+  saldoFinal     Float?
+  dataAbertura   DateTime            @default(now())
+  dataFechamento DateTime?
+  observacoes    String?
+  movimentacoes  MovimentacaoCaixa[]
+
+  @@map("caixa")
+}
+
+model MovimentacaoCaixa {
+  id             String   @id @default(uuid())
+  caixaId        String
+  caixa          Caixa    @relation(fields: [caixaId], references: [id])
+  tipo           String
+  descricao      String
+  valor          Float
+  formaPagamento String?
+  pagamentoOsId  String?
+  dataHora       DateTime @default(now())
+  criadoEm       DateTime @default(now())
+
+  @@map("movimentacoes_caixa")
+}

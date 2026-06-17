@@ -22,3 +22,14 @@ api.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+export function extrairErro(e: unknown): string {
+  const data = (e as any)?.response?.data
+  const err = data?.error
+  if (typeof err === 'string') return err
+  if (err?.fieldErrors) {
+    return Object.values(err.fieldErrors).flat().join('. ')
+  }
+  if (err?.formErrors?.length) return err.formErrors.join('. ')
+  return 'Erro inesperado'
+}

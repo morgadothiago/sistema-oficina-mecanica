@@ -1,9 +1,11 @@
 import { Router } from 'express'
 import { autenticar } from '../middlewares/autenticar'
+import { somenteAdmin } from '../middlewares/somenteAdmin'
 import { resumo, listarPagamentos, criarPagamento, atualizarPagamento } from '../controllers/financeiroController'
 
 const router = Router()
 router.use(autenticar)
+router.use(somenteAdmin)
 router.get('/resumo', resumo)
 router.get('/pagamentos', listarPagamentos)
 router.post('/pagamentos', criarPagamento)

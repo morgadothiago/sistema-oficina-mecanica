@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
 
 interface Props {
   aberta: boolean
@@ -13,9 +14,16 @@ const itens = [
   { path: '/veiculos', label: 'Veículos', icon: '🚗' },
   { path: '/estoque', label: 'Estoque', icon: '📦' },
   { path: '/financeiro', label: 'Financeiro', icon: '💰' },
+  { path: '/financeiro/caixa', label: 'Caixa', icon: '💵' },
 ]
 
 export default function Sidebar({ aberta, onFechar }: Props) {
+  const { papel } = useAuth()
+
+  const itensVisiveis = papel === 'admin'
+    ? itens
+    : itens.filter(i => i.path !== '/financeiro' && i.path !== '/financeiro/caixa')
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
@@ -26,7 +34,7 @@ export default function Sidebar({ aberta, onFechar }: Props) {
         <span className="text-lg font-bold">Oficina Pro</span>
       </div>
       <nav className="flex-1 p-4 space-y-1">
-        {itens.map((item) => (
+        {itensVisiveis.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

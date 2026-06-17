@@ -14,6 +14,7 @@ const schema = z.object({
   telefone: z.string().min(10, 'Telefone inválido'),
   email: z.string().email('Email inválido').optional().or(z.literal('')),
   cpf: z.string().optional(),
+  cep: z.string().optional(),
   endereco: z.string().optional(),
 })
 type FormData = z.infer<typeof schema>
@@ -29,13 +30,37 @@ interface Cliente {
 
 function Modal({ onClose, inicial }: { onClose: () => void; inicial?: Cliente }) {
   const qc = useQueryClient()
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, setFocus, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: inicial ? { nome: inicial.nome, telefone: inicial.telefone, email: inicial.email ?? '', cpf: inicial.cpf ?? '', endereco: '' } : {},
+    defaultValues: inicial ? { nome: inicial.nome, telefone: inicial.telefone, email: inicial.email ?? '', cpf: inicial.cpf ?? '', cep: '', endereco: '' } : {},
   })
+  const [buscandoCep, setBuscandoCep] = useState(false)
+
+  async function buscarCep(cepDigitado: string) {
+    const cep = cepDigitado.replace(/\D/g, '')
+    if (cep.length !== 8) return
+    setBuscandoCep(true)
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+      const data = await res.json()
+      if (data.erro) {
+        toast.error('CEP não encontrado')
+        return
+      }
+      const endereco = [data.logradouro, data.bairro, data.localidade && `${data.localidade} - ${data.uf}`]
+        .filter(Boolean)
+        .join(', ')
+      setValue('endereco', endereco)
+      setFocus('endereco')
+    } catch {
+      toast.error('Erro ao buscar CEP')
+    } finally {
+      setBuscandoCep(false)
+    }
+  }
 
   const salvar = useMutation({
-    mutationFn: (data: FormData) => inicial
+    mutationFn: ({ cep, ...data }: FormData) => inicial
       ? api.put(`/clientes/${inicial.id}`, data).then(r => r.data)
       : api.post('/clientes', data).then(r => r.data),
     onSuccess: () => {
@@ -71,6 +96,16 @@ function Modal({ onClose, inicial }: { onClose: () => void; inicial?: Cliente })
               <label className="text-sm font-medium text-slate-700">CPF</label>
               <input {...register('cpf')} className="mt-1 w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-slate-700">CEP</label>
+            <input
+              {...register('cep')}
+              onBlur={(e) => buscarCep(e.target.value)}
+              placeholder="00000-000"
+              className="mt-1 w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            {buscandoCep && <p className="text-xs text-muted-foreground mt-1">Buscando endereço...</p>}
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700">Endereço</label>

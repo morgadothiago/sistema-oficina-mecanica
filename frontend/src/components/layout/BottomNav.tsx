@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 
 const itens = [
   { path: '/', label: 'Home', icon: '🏠' },
@@ -9,9 +10,15 @@ const itens = [
 ]
 
 export default function BottomNav() {
+  const { papel } = useAuth()
+
+  const itensVisiveis = papel === 'admin'
+    ? itens
+    : itens.filter(i => i.path !== '/financeiro')
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 border-t bg-background flex md:hidden z-40">
-      {itens.map((item) => (
+      {itensVisiveis.map((item) => (
         <NavLink
           key={item.path}
           to={item.path}

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { api } from '../services/api'
+import { api, extrairErro } from '../services/api'
 import StatusBadge from '../components/features/StatusBadge'
 import PageHeader from '../components/features/PageHeader'
 
@@ -58,13 +58,13 @@ export default function OrdemDetalhe() {
   const atualizarStatus = useMutation({
     mutationFn: (status: string) => api.patch(`/ordens/${id}/status`, { status }).then(r => r.data),
     onSuccess: () => { toast.success('Status atualizado!'); qc.invalidateQueries({ queryKey: ['ordem', id] }) },
-    onError: (e: any) => toast.error(e.response?.data?.error ?? 'Erro ao atualizar status'),
+    onError: (e) => toast.error(extrairErro(e)),
   })
 
   const adicionarItem = useMutation({
     mutationFn: (data: ItemForm) => api.post(`/ordens/${id}/itens`, data).then(r => r.data),
     onSuccess: () => { toast.success('Item adicionado!'); qc.invalidateQueries({ queryKey: ['ordem', id] }); setModalItem(false) },
-    onError: (e: any) => toast.error(e.response?.data?.error ?? 'Erro ao adicionar item'),
+    onError: (e) => toast.error(extrairErro(e)),
   })
 
   const removerItem = useMutation({
