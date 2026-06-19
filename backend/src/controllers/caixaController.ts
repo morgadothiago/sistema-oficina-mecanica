@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma'
+import { tenantFilter } from '../lib/tenantFilter'
 import { z } from 'zod'
 
 export async function abrirCaixa(req: Request, res: Response) {
@@ -10,11 +11,11 @@ export async function abrirCaixa(req: Request, res: Response) {
   const parse = schema.safeParse(req.body)
   if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
 
-  const aberto = await prisma.caixa.findFirst({ where: { status: 'aberto' } })
+  const aberto = await prisma.caixa.findFirst({ where: { status: 'aberto', ...tenantFilter(req) } })
   if (aberto) return res.status(400).json({ error: 'Já existe um caixa aberto. Feche-o antes de abrir outro.' })
 
   const caixa = await prisma.caixa.create({
-    data: { saldoInicial: parse.data.saldoInicial, observacoes: parse.data.observacoes },
+    data: { saldoInicial: parse.data.saldoInicial, observacoes: parse.data.observacoes, ...tenantFilter(req) },
   })
   return res.status(201).json(caixa)
 }
@@ -27,7 +28,7 @@ export async function fecharCaixa(req: Request, res: Response) {
   if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
 
   const caixa = await prisma.caixa.findFirst({
-    where: { status: 'aberto' },
+    where: { status: 'aberto', ...tenantFilter(req) },
     include: { movimentacoes: true },
   })
   if (!caixa) return res.status(400).json({ error: 'Nenhum caixa aberto' })
@@ -49,7 +50,7 @@ export async function fecharCaixa(req: Request, res: Response) {
 
 export async function caixaAtual(req: Request, res: Response) {
   const caixa = await prisma.caixa.findFirst({
-    where: { status: 'aberto' },
+    where: { status: 'aberto', ...tenantFilter(req) },
     include: { movimentacoes: { orderBy: { dataHora: 'desc' } } },
   })
   if (!caixa) return res.json(null)
@@ -80,7 +81,7 @@ export async function criarMovimentacao(req: Request, res: Response) {
   const parse = schema.safeParse(req.body)
   if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
 
-  const caixa = await prisma.caixa.findFirst({ where: { status: 'aberto' } })
+  const caixa = await prisma.caixa.findFirst({ where: { status: 'aberto', ...tenantFilter(req) } })
   if (!caixa) return res.status(400).json({ error: 'Nenhum caixa aberto' })
 
   const mov = await prisma.movimentacaoCaixa.create({
@@ -91,7 +92,7 @@ export async function criarMovimentacao(req: Request, res: Response) {
 
 export async function extrato(req: Request, res: Response) {
   const { inicio, fim } = req.query
-  const where: Record<string, unknown> = {}
+  const where: Record<string, unknown> = { caixa: tenantFilter(req) }
   if (inicio || fim) {
     const dataHora: Record<string, Date> = {}
     if (inicio) dataHora.gte = new Date(String(inicio))
@@ -108,7 +109,7 @@ export async function extrato(req: Request, res: Response) {
 
 export async function historicoCaixas(req: Request, res: Response) {
   const caixas = await prisma.caixa.findMany({
-    where: { status: 'fechado' },
+    where: { status: 'fechado', ...tenantFilter(req) },
     orderBy: { dataFechamento: 'desc' },
     include: {
       movimentacoes: { select: { tipo: true, valor: true } },

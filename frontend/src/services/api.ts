@@ -16,6 +16,10 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 402) {
+      window.location.href = '/trial-expirado'
+      return Promise.reject(error)
+    }
     if (error.response?.status === 401) {
       window.location.href = '/login'
     }

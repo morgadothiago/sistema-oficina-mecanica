@@ -8,13 +8,70 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+model Oficina {
+  id            String   @id @default(uuid())
+  nome          String
+  cnpj          String?
+  telefone      String?
+  endereco      String?
+  ativa         Boolean  @default(true)
+  corPrimaria   String?
+  corSecundaria String?
+  logoUrl       String?
+  plano         String   @default("trial")
+  maxUsuarios   Int      @default(2)
+  criadoEm     DateTime @default(now())
+
+  perfis     Perfil[]
+  clientes   Cliente[]
+  veiculos   Veiculo[]
+  ordens     OrdemServico[]
+  pecas      Peca[]
+  caixas     Caixa[]
+  convites   Convite[]
+  orcamentos Orcamento[]
+
+  @@map("oficinas")
+}
+
 model Perfil {
   id        String   @id
   nome      String
   papel     String   @default("atendente")
+  oficinaId String?
+  oficina   Oficina? @relation(fields: [oficinaId], references: [id])
   criadoEm DateTime @default(now())
+  trial     Trial?
 
   @@map("perfis")
+}
+
+model Convite {
+  id        String   @id @default(uuid())
+  email     String
+  papel     String   @default("atendente")
+  token     String   @unique @default(uuid())
+  oficina   Oficina  @relation(fields: [oficinaId], references: [id])
+  oficinaId String
+  usado     Boolean  @default(false)
+  expiresAt DateTime
+  criadoEm DateTime @default(now())
+
+  @@map("convites")
+}
+
+model Trial {
+  id        String   @id @default(uuid())
+  perfilId  String   @unique
+  perfil    Perfil   @relation(fields: [perfilId], references: [id])
+  cpfCnpj   String   @unique
+  tipo      String
+  inicio    DateTime @default(now())
+  fim       DateTime
+  status    String   @default("ativo")
+  criadoEm DateTime @default(now())
+
+  @@map("trials")
 }
 
 model Cliente {
@@ -22,27 +79,34 @@ model Cliente {
   nome      String
   telefone  String
   email     String?
-  cpf       String?    @unique
+  cpf       String?
   endereco  String?
+  oficinaId String
+  oficina   Oficina    @relation(fields: [oficinaId], references: [id])
   criadoEm DateTime   @default(now())
   veiculos  Veiculo[]
 
+  @@unique([cpf, oficinaId])
   @@map("clientes")
 }
 
 model Veiculo {
-  id        String         @id @default(uuid())
-  placa     String         @unique
-  marca     String
-  modelo    String
-  ano       Int
-  cor       String?
-  km        Int?
-  clienteId String
-  cliente   Cliente        @relation(fields: [clienteId], references: [id])
-  ordens    OrdemServico[]
-  criadoEm DateTime       @default(now())
+  id         String         @id @default(uuid())
+  placa      String
+  marca      String
+  modelo     String
+  ano        Int
+  cor        String?
+  km         Int?
+  clienteId  String
+  cliente    Cliente        @relation(fields: [clienteId], references: [id])
+  oficinaId  String
+  oficina    Oficina        @relation(fields: [oficinaId], references: [id])
+  ordens     OrdemServico[]
+  orcamentos Orcamento[]
+  criadoEm  DateTime       @default(now())
 
+  @@unique([placa, oficinaId])
   @@map("veiculos")
 }
 
@@ -52,10 +116,13 @@ model OrdemServico {
   status            String     @default("aberta")
   veiculoId         String
   veiculo           Veiculo    @relation(fields: [veiculoId], references: [id])
+  oficinaId         String
+  oficina           Oficina    @relation(fields: [oficinaId], references: [id])
   descricaoProblema String
   observacoes       String?
   kmEntrada         Int?
   prazoEstimado     DateTime?
+  checklistEntrada  Json?
   dataEntrada       DateTime   @default(now())
   dataConclusao     DateTime?
   itens             ItemOS[]
@@ -83,17 +150,20 @@ model ItemOS {
 model Peca {
   id                String   @id @default(uuid())
   nome              String
-  codigo            String?  @unique
+  codigo            String?
   descricao         String?
   quantidadeEstoque Float    @default(0)
   estoqueMinimo     Float    @default(1)
   precoCusto        Float    @default(0)
   precoVenda        Float    @default(0)
   unidade           String   @default("un")
+  oficinaId         String
+  oficina           Oficina  @relation(fields: [oficinaId], references: [id])
   criadoEm         DateTime @default(now())
   atualizadoEm     DateTime @updatedAt
   itensOS           ItemOS[]
 
+  @@unique([codigo, oficinaId])
   @@map("pecas")
 }
 
@@ -120,6 +190,8 @@ model Caixa {
   dataAbertura   DateTime            @default(now())
   dataFechamento DateTime?
   observacoes    String?
+  oficinaId      String
+  oficina        Oficina             @relation(fields: [oficinaId], references: [id])
   movimentacoes  MovimentacaoCaixa[]
 
   @@map("caixa")
@@ -138,4 +210,34 @@ model MovimentacaoCaixa {
   criadoEm       DateTime @default(now())
 
   @@map("movimentacoes_caixa")
+}
+
+model Orcamento {
+  id           String          @id @default(uuid())
+  numero       Int             @default(autoincrement())
+  status       String          @default("rascunho")
+  veiculoId    String
+  veiculo      Veiculo         @relation(fields: [veiculoId], references: [id])
+  oficinaId    String
+  oficina      Oficina         @relation(fields: [oficinaId], references: [id])
+  descricao    String
+  observacoes  String?
+  validoAte    DateTime?
+  itens        OrcamentoItem[]
+  criadoEm    DateTime        @default(now())
+  atualizadoEm DateTime       @updatedAt
+
+  @@map("orcamentos")
+}
+
+model OrcamentoItem {
+  id            String    @id @default(uuid())
+  orcamentoId   String
+  orcamento     Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  tipo          String
+  descricao     String
+  quantidade    Float
+  precoUnitario Float
+
+  @@map("orcamento_itens")
 }

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 import { api, extrairErro } from '../services/api'
 import PageHeader from '../components/features/PageHeader'
+import ChecklistEntrada from '../components/features/ChecklistEntrada'
 
 const dadosSchema = z.object({
   clienteId: z.string().min(1, 'Selecione um cliente'),
@@ -43,6 +44,7 @@ export default function OrdemNova() {
   const [clienteSelecionado, setClienteSelecionado] = useState('')
   const [modalItem, setModalItem] = useState(false)
   const [editandoItem, setEditandoItem] = useState<ItemForm | null>(null)
+  const [checklist, setChecklist] = useState<Record<string, any>>({})
 
   const form = useForm<DadosOS>({ resolver: zodResolver(dadosSchema) })
   const { register, handleSubmit, watch, setValue, trigger, formState: { errors } } = form
@@ -74,6 +76,7 @@ export default function OrdemNova() {
         observacoes: dados.dados.observacoes || undefined,
         kmEntrada: dados.dados.kmEntrada || undefined,
         prazoEstimado: dados.dados.prazoEstimado || undefined,
+        checklistEntrada: Object.keys(checklist).length ? checklist : undefined,
         itens: dados.itens.map(i => ({
           tipo: i.tipo,
           descricao: i.descricao,
@@ -184,6 +187,11 @@ export default function OrdemNova() {
               <label className="text-sm font-medium text-slate-700">Observações internas</label>
               <textarea {...register('observacoes')} rows={2} placeholder="Observações para a equipe..." className="mt-1 w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
             </div>
+          </div>
+
+          <div className="rounded-lg border bg-card p-6 space-y-4">
+            <h2 className="font-semibold text-slate-900 border-b pb-2">Checklist de Entrada</h2>
+            <ChecklistEntrada value={checklist} onChange={setChecklist} />
           </div>
 
           <div className="flex gap-3">
