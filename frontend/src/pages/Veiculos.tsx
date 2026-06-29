@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -176,6 +177,7 @@ function Modal({ onClose, inicial }: { onClose: () => void; inicial?: Veiculo })
 }
 
 export default function Veiculos() {
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const [busca, setBusca] = useState('')
   const [modal, setModal] = useState<{ aberto: boolean; veiculo?: Veiculo }>({ aberto: false })
@@ -229,7 +231,7 @@ export default function Veiculos() {
             </thead>
             <tbody>
               {veiculos.map((v) => (
-                <tr key={v.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                <tr key={v.id} onClick={() => navigate(`/veiculos/${v.id}`)} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer">
                   <td className="px-4 py-3 font-mono font-semibold">{v.placa}</td>
                   <td className="px-4 py-3">
                     <div className="font-medium">{v.marca} {v.modelo}</div>
@@ -239,8 +241,8 @@ export default function Veiculos() {
                   <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground">{v.km ? `${v.km.toLocaleString()} km` : '—'}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => setModal({ aberto: true, veiculo: v })} className="text-xs px-2 py-1 border rounded hover:bg-slate-50">Editar</button>
-                      <button onClick={() => { if (confirm('Excluir veículo?')) excluir.mutate(v.id) }} className="text-xs px-2 py-1 border border-red-200 text-red-600 rounded hover:bg-red-50">Excluir</button>
+                      <button onClick={e => { e.stopPropagation(); setModal({ aberto: true, veiculo: v }) }} className="text-xs px-2 py-1 border rounded hover:bg-slate-50">Editar</button>
+                      <button onClick={e => { e.stopPropagation(); if (confirm('Excluir veículo?')) excluir.mutate(v.id) }} className="text-xs px-2 py-1 border border-red-200 text-red-600 rounded hover:bg-red-50">Excluir</button>
                     </div>
                   </td>
                 </tr>

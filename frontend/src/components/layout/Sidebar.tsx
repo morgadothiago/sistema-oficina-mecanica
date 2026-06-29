@@ -1,29 +1,62 @@
 import { NavLink } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
+import { useBranding } from '../../contexts/BrandingContext'
 
 interface Props {
   aberta: boolean
   onFechar: () => void
 }
 
-const itens = [
+const itensAdmin = [
   { path: '/', label: 'Dashboard', icon: '🏠' },
   { path: '/ordens', label: 'Ordens', icon: '📋' },
+  { path: '/orcamentos', label: 'Orçamentos', icon: '📄' },
   { path: '/clientes', label: 'Clientes', icon: '👥' },
   { path: '/veiculos', label: 'Veículos', icon: '🚗' },
   { path: '/estoque', label: 'Estoque', icon: '📦' },
   { path: '/financeiro', label: 'Financeiro', icon: '💰' },
+  { path: '/financeiro/caixa', label: 'Caixa', icon: '💵' },
+  { path: '/configuracoes', label: 'Configurações', icon: '⚙️' },
+]
+
+const itensAtendente = [
+  { path: '/', label: 'Dashboard', icon: '🏠' },
+  { path: '/ordens', label: 'Ordens', icon: '📋' },
+  { path: '/orcamentos', label: 'Orçamentos', icon: '📄' },
+  { path: '/clientes', label: 'Clientes', icon: '👥' },
+  { path: '/veiculos', label: 'Veículos', icon: '🚗' },
+  { path: '/estoque', label: 'Estoque', icon: '📦' },
 ]
 
 export default function Sidebar({ aberta, onFechar }: Props) {
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-  }
+  const { papel } = useAuth()
+  const branding = useBranding()
+
+  const itens = papel === 'admin' ? itensAdmin : itensAtendente
 
   const conteudo = (
     <div className="flex flex-col h-full bg-slate-900 text-slate-100 w-60">
-      <div className="p-6 border-b border-slate-800">
-        <span className="text-lg font-bold">Oficina Pro</span>
+      <div className="p-5 border-b border-slate-800 flex items-center gap-3">
+        {branding.logoUrl ? (
+          <img
+            src={branding.logoUrl}
+            alt="Logo"
+            className="h-9 w-9 rounded-lg object-cover shrink-0"
+            onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
+          />
+        ) : (
+          <div
+            className="h-9 w-9 rounded-lg flex items-center justify-center text-white text-lg font-bold shrink-0"
+            style={{ backgroundColor: branding.corPrimaria }}
+          >
+            {branding.nome.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <div>
+          <div className="text-sm font-bold leading-tight">{branding.nome}</div>
+          <div className="text-xs text-slate-400 capitalize">{papel}</div>
+        </div>
       </div>
       <nav className="flex-1 p-4 space-y-1">
         {itens.map((item) => (
@@ -33,10 +66,10 @@ export default function Sidebar({ aberta, onFechar }: Props) {
             end={item.path === '/'}
             onClick={onFechar}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
+              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
                 isActive
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-slate-800 text-slate-300'
+                  ? 'bg-amber-500/15 text-amber-400 font-semibold border border-amber-500/20'
+                  : 'hover:bg-slate-800 text-slate-400 hover:text-slate-200'
               }`
             }
           >
@@ -47,7 +80,7 @@ export default function Sidebar({ aberta, onFechar }: Props) {
       </nav>
       <div className="p-4 border-t border-slate-800">
         <button
-          onClick={handleLogout}
+          onClick={() => supabase.auth.signOut()}
           className="w-full text-left px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 rounded-md"
         >
           Sair

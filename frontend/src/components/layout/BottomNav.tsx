@@ -1,14 +1,26 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 
-const itens = [
+const itensAdmin = [
   { path: '/', label: 'Home', icon: '🏠' },
   { path: '/ordens', label: 'OS', icon: '📋' },
   { path: '/clientes', label: 'Clientes', icon: '👥' },
   { path: '/estoque', label: 'Estoque', icon: '📦' },
-  { path: '/financeiro', label: 'Mais', icon: '⋯' },
+  { path: '/financeiro', label: 'Financeiro', icon: '💰' },
+]
+
+const itensAtendente = [
+  { path: '/', label: 'Home', icon: '🏠' },
+  { path: '/ordens', label: 'OS', icon: '📋' },
+  { path: '/clientes', label: 'Clientes', icon: '👥' },
+  { path: '/veiculos', label: 'Veículos', icon: '🚗' },
+  { path: '/estoque', label: 'Estoque', icon: '📦' },
 ]
 
 export default function BottomNav() {
+  const { papel } = useAuth()
+  const itens = papel === 'admin' ? itensAdmin : itensAtendente
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 border-t bg-background flex md:hidden z-40">
       {itens.map((item) => (

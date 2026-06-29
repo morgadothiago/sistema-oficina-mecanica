@@ -1,9 +1,11 @@
 import { Router } from 'express'
 import { autenticar } from '../middlewares/autenticar'
+import { requireTenant } from '../middlewares/requireTenant'
 import { listarOrdens, getOrdem, criarOrdem, atualizarOrdem, atualizarStatus, adicionarItem, removerItem } from '../controllers/ordensController'
 
 const router = Router()
 router.use(autenticar)
+router.use(requireTenant)
 router.get('/', listarOrdens)
 router.get('/:id', getOrdem)
 router.post('/', criarOrdem)
