@@ -61,14 +61,14 @@ function Modal({ onClose, inicial }: { onClose: () => void; inicial?: Cliente })
 
   const salvar = useMutation({
     mutationFn: ({ cep, ...data }: FormData) => inicial
-      ? api.put(`/clientes/${inicial.id}`, data).then(r => r.data)
+      ? api.patch(`/clientes/${inicial.id}`, data).then(r => r.data)
       : api.post('/clientes', data).then(r => r.data),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['clientes'], refetchType: 'all' })
       toast.success(inicial ? 'Cliente atualizado!' : 'Cliente cadastrado!')
-      qc.invalidateQueries({ queryKey: ['clientes'] })
       onClose()
     },
-    onError: () => toast.error('Erro ao salvar cliente'),
+    onError: (err: any) => toast.error(err.response?.data?.error ?? 'Erro ao salvar cliente'),
   })
 
   return (
@@ -140,7 +140,7 @@ export default function Clientes() {
     onError: (err: any) => toast.error(err.response?.data?.error ?? 'Erro ao excluir'),
   })
 
-  const clientes: Cliente[] = data?.clientes ?? []
+  const clientes: Cliente[] = Array.isArray(data) ? data : []
 
   return (
     <div>

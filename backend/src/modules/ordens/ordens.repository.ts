@@ -40,7 +40,7 @@ export const ordensRepository = {
 
       return tx.ordemServico.findUnique({
         where: { id: ordem.id },
-        include: { veiculo: { include: { cliente: true } }, itens: true, pagamento: true },
+        include: { veiculo: { include: { cliente: true } }, itens: { include: { peca: true } }, pagamento: true },
       })
     }, { maxWait: 10000, timeout: 15000 })
   },

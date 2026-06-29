@@ -49,7 +49,7 @@ export const financeiroService = {
     const tenantId = (tenant as { oficinaId?: string }).oficinaId
     if (atual.ordem.oficinaId !== tenantId) throw new AppError('Acesso negado', 403)
 
-    const status = calcularStatus(input.valorPago, atual.valorTotal ?? atual.ordem.valorTotal ?? 0)
+    const status = calcularStatus(input.valorPago, atual.valorTotal ?? 0)
 
     return financeiroRepository.atualizarPagamento(id, {
       ...input,

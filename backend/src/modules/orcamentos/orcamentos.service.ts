@@ -91,7 +91,7 @@ export const orcamentosService = {
       descricaoProblema: orc.descricao,
       observacoes: orc.observacoes,
       ...(input.kmEntrada ? { kmEntrada: input.kmEntrada } : {}),
-      itens: orc.itens,
+      itens: orc.itens.map(i => ({ ...i, tipo: i.tipo as 'peca' | 'servico' })),
     })
 
     return {

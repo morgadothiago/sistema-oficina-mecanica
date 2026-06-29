@@ -20,7 +20,7 @@ export const financeiroRepository = {
   async findPagamento(id: string) {
     return prisma.pagamento.findUnique({
       where: { id },
-      include: { ordem: { select: { oficinaId: true, valorTotal: true } } },
+      include: { ordem: { select: { oficinaId: true } } },
     })
   },
 

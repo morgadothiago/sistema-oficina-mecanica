@@ -4,7 +4,7 @@ export const clientesRepository = {
   async listar(where: Record<string, unknown>) {
     return prisma.cliente.findMany({
       where,
-      include: { veiculos: true },
+      include: { _count: { select: { veiculos: true } } },
       orderBy: { nome: 'asc' },
     })
   },

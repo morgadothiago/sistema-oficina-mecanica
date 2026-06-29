@@ -14,7 +14,7 @@ export const adminService = {
   },
 
   async criarOficina(input: CriarOficinaAdminInput) {
-    return adminRepository.criarOficina(input as Record<string, unknown>)
+    return adminRepository.criarOficina(input as unknown as Record<string, unknown>)
   },
 
   async atualizarOficina(id: string, data: Record<string, unknown>) {
